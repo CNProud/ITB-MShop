@@ -8,6 +8,11 @@ import SaleItemList from "@/pages/SaleItemList.vue";
 import AddBrandForm from "@/components/brand/AddBrandForm.vue";
 import BrandList from "@/pages/BrandList.vue";
 import EditBrandForm from "@/components/brand/EditBrandForm.vue";
+import RegisterForm from "@/components/form/RegisterForm.vue";
+import VerifyEmail from "@/pages/VerifyEmail.vue";
+import SignIn from "../pages/Signin.vue";
+import Profile from "@/pages/Profile.vue";
+import EditProfileForm from "@/components/form/EditProfileForm.vue";
 
 const history = createWebHistory('/nw1/')
 const routes = [
@@ -55,6 +60,31 @@ const routes = [
         path: '/brands/:id/edit',
         name: 'EditBrand',
         component: EditBrandForm
+    },
+    {
+        path : '/registers',
+        name : 'Registers',
+        component: RegisterForm
+    },
+    {
+        path: '/verify-email',
+        name: 'VerifyEmail',
+        component: VerifyEmail
+    },
+    {
+        path: '/signin',
+        name: 'SignIn',
+        component: SignIn
+    },
+    {
+        path: '/profile',
+        name: 'Profile',
+        component: Profile
+    },
+    {
+        path: '/profile/edit',
+        name: 'EditProfile',
+        component: EditProfileForm
     }
 ]
 const router = createRouter({history,routes})

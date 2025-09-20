@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { deleteItemById, getItemById } from '@/libs/fetchUtils.js'
 import OptionsPhone from '@/components/sale-item/sale-item-detail/OptionsPhone.vue'
 import ItemDetailRow from '@/components/sale-item/sale-item-detail/ItemDetailRow.vue'
-import ItemNotFound from '@/components/elements/ItemNotFound.vue'
+import ErrorMessage from '@/components/elements/ErrorMessage.vue'
 import { formatLocalTime } from '@/libs/datetimeUtils'
 import backArrowIcon from '@/assets/images/backArrow.png'
 import editIcon from "@/assets/images/edit.png"
@@ -14,29 +14,30 @@ import PopupMessage from '@/components/elements/PopupMessage.vue'
 import DeleteConfirmation from '@/components/elements/DeleteConfirmation.vue'
 import BaseButton from '@/components/elements/BaseButton.vue'
 import boxImg from '@/assets/images/box.png'
+import productNotFound from '@/assets/images/product-not-found.png'
 
 const { params: { saleItemId } } = useRoute()
 
 const selectedItem = ref({})
 
+const phones = ref({
+    mainImage: null,
+    thumbnail: []
+})
+
 onMounted(async () => {
     try {
-        selectedItem.value = await getItemById(`${import.meta.env.VITE_APP_URL}/v1/sale-items`, saleItemId)
-        selectedItem.value.createdOn = formatLocalTime(selectedItem.value.createdOn);
+        selectedItem.value = await getItemById(`${import.meta.env.VITE_APP_URL}/v2/sale-items`, saleItemId)
+        selectedItem.value.createdOn = formatLocalTime(selectedItem.value.createdOn)
         selectedItem.value.updatedOn = formatLocalTime(selectedItem.value.updatedOn)
+
+        if (selectedItem.value.saleItemImages && selectedItem.value.saleItemImages.length > 0) {
+            phones.value.mainImage = `${import.meta.env.VITE_APP_URL}/v1/files/${selectedItem.value.saleItemImages[0].fileName}?t=${Date.now()}`  
+            phones.value.thumbnail = selectedItem.value.saleItemImages.map(file => `${import.meta.env.VITE_APP_URL}/v1/files/${file.fileName}?t=${Date.now()}`)
+        }
     } catch (error) {
         console.log(error)
     }
-})
-
-const phones = ref({
-    mainImage: '/nw1/saleItemImage/demoImg1.png',
-    thumbnail: [
-        '/nw1/saleItemImage/demoImg1.png',
-        '/nw1/saleItemImage/demoImg2.png',
-        '/nw1/saleItemImage/demoImg3.png',
-        '/nw1/saleItemImage/demoImg4.png'
-    ]
 })
 
 const selectedPhone = ref(0)
@@ -59,7 +60,7 @@ const showNotFound = ref(false)
 
 async function deleteSaleItem(){
     try {
-        const status = await deleteItemById(`${import.meta.env.VITE_APP_URL}/v1/sale-items`, saleItemId)
+        const status = await deleteItemById(`${import.meta.env.VITE_APP_URL}/v2/sale-items`, saleItemId)
         if (status === 404) showNotFound.value = true
         else router.push({name: 'SaleItems', query: {deleted: 'true'}})
     } catch (error) {
@@ -79,13 +80,14 @@ function closeDelConfirm() {
     <PopupMessage message="The sale item has been updated." :isShowPopup="isShowPopup" class="fixed mx-3 md:mx-0 mt-18 md:mt-22 lg:mt-25"/>
     <div v-if="selectedItem?.id && !showNotFound">
         <div class="px-7 md:px-13 pb-15 pt-22 md:pt-30 mx-auto font-rubik relative">
-            <router-link :to="{ name: 'SaleItems' }">
+            <router-link :to="{ name: 'SaleItems' }" class="w-fit inline-block">
                 <BaseButton :icon="backArrowIcon" text="Back to product list" class="itbms-home-button mb-7"/>
             </router-link>
             <div class="itbms-row flex justify-center flex-col md:flex-row gap-10 xl:gap-12 xl:mx-5">
                 <div class="flex flex-col items-center">
-                    <div class="bg-[#F0EDEC] w-60 h-60 md:w-70 md:h-70 lg:w-80 lg:h-90 xl:w-110 xl:h-120 rounded-2xl flex items-center justify-center overflow-hidden">
-                        <img :src="phones.mainImage" alt="Selected Phone" class="h-40 md:h-47 lg:h-57 xl:h-87">
+                    <div class="bg-[#F0EDEC] w-60 h-60 md:w-70 md:h-70 lg:w-80 lg:h-80 xl:w-110 xl:h-110 rounded-2xl flex items-center justify-center overflow-hidden">
+                        <p v-if="!phones.mainImage" class="text-[#332A1E] text-lg xl:text-2xl">No Picture</p>
+                        <img v-else :src="phones.mainImage" alt="Selected Phone" class="h-[10rem] md:h-[13rem] lg:h-[16rem] xl:h-[16rem] 2xl:h-[18rem] object-contain">
                     </div>
                     <div>
                         <OptionsPhone :phones="phones.thumbnail" :selectedIndex="selectedPhone"
@@ -142,7 +144,10 @@ function closeDelConfirm() {
         </div>
         <DeleteConfirmation v-if="showDelConfirm" @close="closeDelConfirm" message="Do you want to delete this sale item?" @delete="deleteSaleItem"/>
     </div>
-    <ItemNotFound title="Sale Item" description="The requested sale item does not exist." backPathName="SaleItems" v-else/>
+    <ErrorMessage title="Sale Item" description="The requested sale item does not exist." backPathName="SaleItems" v-else :img="productNotFound">
+        <span>Sale Item</span><br/>
+        <span>Not Found</span>
+    </ErrorMessage>
 </div>
 </template>
 

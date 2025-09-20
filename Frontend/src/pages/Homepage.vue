@@ -4,19 +4,25 @@ import ValueProps from '@/components/home/ValueProps.vue'
 import Genuine from '@/assets/images/genuine.png'
 import SaleItemCard from '@/components/sale-item/SaleItemCard.vue'
 import { getItems } from '@/libs/fetchUtils'
-import { onMounted, ref,computed} from 'vue'
+import { onMounted, ref} from 'vue'
 import Shipping from '@/assets/images/shipping.png'
 import Ticket from '@/assets/images/ticket.png'
-import BaseButton from '@/components/elements/BaseButton.vue'
 import Seller from '@/assets/images/seller.png'
 import rightVector from '@/assets/images/rigt-vector.png'
+import { useUserStore } from '@/stores/UserStore'
 
 const saleItems = ref([])
+const saleItemImgs = ref([])
+
+const userStore = useUserStore()
+const { getUserType } = userStore
 
 onMounted(async () => {
     try {
         saleItems.value = await getItems(`${import.meta.env.VITE_APP_URL}/v1/sale-items`)
         saleItems.value = saleItems.value.slice(-4).reverse()
+        saleItemImgs.value = saleItems.value.map(item => item.saleItemImages[0]?.fileName)
+        
     } catch (error) {
         console.log(error);
     }
@@ -45,7 +51,7 @@ onMounted(async () => {
                             <p class="font-medium md:font-semibold text-[9px] md:text-sm lg:text-base">SHOP NOW</p>
                         </button>
                     </router-link>
-                    <router-link :to="{ name: 'SaleItemsList' }">
+                    <router-link :to="{ name: getUserType() === 'SELLER' ? 'SaleItemsList' : 'SaleItems' }">
                         <button class="itbms-shopnow text-[#F0EDEC] bg-[#6F879C] flex items-center justify-center w-fit py-2 px-2 md:py-3 md:px-3 lg:py-4 lg:px-4 rounded-md">
                             <img :src="Seller" alt="Seller" class="w-3 md:w-5 mr-1">
                             <p class="font-medium md:font-semibold text-[9px] md:text-sm lg:text-base">SELLER</p>
@@ -67,7 +73,7 @@ onMounted(async () => {
                     <img :src="rightVector" alt="Icon" class="w-3 md:w-4 lg:w-5"/>
                 </router-link>
             </div>
-            <SaleItemCard :saleItems="saleItems" view="gallery" class="w-full md:my-[0.5rem] md:gap-4 lg:gap-5 xl:gap-13 grid-cols-2 lg:grid-cols-4"/>
+            <SaleItemCard :saleItems="saleItems" :images="saleItemImgs" view="gallery" class="w-full md:my-[0.5rem] md:gap-4 lg:gap-5 xl:gap-13 grid-cols-2 lg:grid-cols-4"/>
         </div>
     </div>
 </template>

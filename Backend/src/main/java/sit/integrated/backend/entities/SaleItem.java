@@ -15,8 +15,8 @@ import java.time.Instant;
 @Getter
 @Setter
 @Entity
-@Table(name = "sale_item")
-public class  SaleItem {
+@Table(name = "sale_items")
+public class SaleItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -33,8 +33,7 @@ public class  SaleItem {
     private Brand brand;
 
     @NotNull
-    @Lob
-    @Column(name = "description", nullable = false)
+    @Column(name = "description", nullable = false, columnDefinition = "TEXT")
     private String description;
 
     @NotNull
@@ -58,6 +57,10 @@ public class  SaleItem {
     @Column(name = "quantity", nullable = false)
     private Integer quantity;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "seller_id")
+    private Seller seller;
+
     @CreationTimestamp
     @Column(name = "createdOn", nullable = false, insertable = false, updatable = false)
     private Instant createdOn;
@@ -66,4 +69,11 @@ public class  SaleItem {
     @Column(name = "updatedOn", nullable = false, insertable = false, updatable = false)
     private Instant updatedOn;
 
+    public void setQuantity(Integer quantity) {
+        if (quantity == null || quantity < 0) {
+            this.quantity = 1;
+        } else {
+            this.quantity = quantity;
+        }
+    }
 }

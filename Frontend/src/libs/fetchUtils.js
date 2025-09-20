@@ -1,4 +1,4 @@
-async function getItems(url, sortField, sortDirection, brands, page, size) {
+async function getItems(url, sortField, sortDirection, brands, filterStorages, filterPriceLower, filterPriceUpper, keyword, page, size) {
   try {
     const params = new URLSearchParams()
 
@@ -7,9 +7,26 @@ async function getItems(url, sortField, sortDirection, brands, page, size) {
       params.append('sortDirection', sortDirection)
     }
 
-    if(Array.isArray(brands) && brands.length > 0) {
+    if (Array.isArray(brands) && brands.length > 0) {
       const joinedBrands = brands.join(',')
       params.append('filterBrands', joinedBrands)
+    }
+
+    if (filterPriceLower || filterPriceLower === 0) {
+      params.append('filterPriceLower', filterPriceLower)
+    }
+
+    if (filterPriceUpper || filterPriceUpper === 0) {
+      params.append('filterPriceUpper', filterPriceUpper)
+    }
+
+    if (Array.isArray(filterStorages) && filterStorages.length > 0) {
+      const joinedStorages = filterStorages.map(value => value === null ? -1 : value).join(',')
+      params.append('filterStorages', joinedStorages)
+    }
+
+    if (keyword) {
+      params.append('searchKeyWord', keyword)
     }
     
     if (page >= 0 && size) {
@@ -27,36 +44,74 @@ async function getItems(url, sortField, sortDirection, brands, page, size) {
 }
 
 async function getItemById(url, id) {
+  const token = localStorage.getItem('access_token')
   try {
-    const data = await fetch(`${url}/${id}`)
+    const data = await fetch(`${url}/${id}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+    if (data.status === 404) return undefined
     const item = await data.json()
     return item
   } catch (error) {
-    if (data.status === 404) return undefined
     throw new Error('The requested item does not exist')
   }
 }
 
-async function addItem(url, newItem) {
+async function getItemByIdWithToken(url, access_token, page, size) {
+  try {
+    const headers = new Headers();
+    if (access_token) {
+      const authHeader = `Bearer ${access_token}`
+      headers.append("Authorization", authHeader)
+    }
+
+    const params = new URLSearchParams()
+    params.append('page', page)
+    if (size) {
+      params.append('size', size)
+    }
+    const fullUrl = params.toString() ? `${url}?${params.toString()}` : url
+    const data = await fetch(fullUrl, {
+      headers
+    })
+
+    if (!data.ok) {
+      throw new Error(`Request failed: ${response.status}`);
+    }
+
+    const item = await data.json()
+    return item
+  } catch (error) {
+    throw new Error('The requested item does not exist')
+  }
+}
+
+async function postData(url, data) {
   try {
     const res = await fetch(url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json'
       },
-      body: JSON.stringify({
-        ...newItem
-      })
+      body: JSON.stringify(data)
     })
-    const addedItem = await res.json()
-    return addedItem
+    const item = await res.json()
+    return item
   } catch (error) {
-    throw new Error('can not add your item')
+      throw new Error('Failed to POST data')
   }
 }
 
-async function editItem(url, id, editItem) {
+async function editItem(url, id, editItem, access_token) {
   try {
+    const headers = new Headers();
+    if (access_token) {
+      const authHeader = `Bearer ${access_token}`
+      headers.append("Authorization", authHeader)
+    }
+
     const res = await fetch(`${url}/${id}`, {
       method: 'PUT',
       headers: {
@@ -84,4 +139,36 @@ async function deleteItemById(url, id) {
   }
 }
 
-export { getItems, getItemById, addItem , editItem , deleteItemById}
+async function uploadFormData(url, formData, access_token) {
+  try {
+    const headers = new Headers();
+    if (access_token) {
+      const authHeader = `Bearer ${access_token}`
+      headers.append("Authorization", authHeader)
+    }
+    const res = await fetch(url, {
+      method: 'POST',
+      body: formData,
+      headers
+    })
+    const addedItem = await res.json()
+    return addedItem
+  } catch (error) {
+    throw new Error('can not add your item')
+  }
+}
+
+async function updateFormData(url, id, formData) {
+  try {
+    const res = await fetch(`${url}/${id}`, {
+      method: 'PUT',
+      body: formData
+    })
+    const editedItem = await res.json()
+    return editedItem
+  } catch (error) {
+    throw new Error('can not edit your item')
+  }
+}
+
+export { getItems, getItemById, postData, editItem , deleteItemById, uploadFormData, updateFormData, getItemByIdWithToken}
